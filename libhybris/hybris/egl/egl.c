@@ -224,9 +224,21 @@ EGLDisplay __eglHybrisGetPlatformDisplayCommon(EGLenum platform,
 	}
 
 	const char * hybris_ws;
+	const char * loaded_ws = ws_loaded_name();
+	// Only one ws can be loaded; share it instead of failing.
+	int share_loaded = 0;
+
 	switch (platform) {
 		case EGL_NONE:
-			hybris_ws = _defaultEglPlatform();
+			// eglGetDisplay()
+			share_loaded = loaded_ws && display_id == EGL_DEFAULT_DISPLAY;
+			hybris_ws = share_loaded ? loaded_ws : _defaultEglPlatform();
+			break;
+
+		case EGL_PLATFORM_SURFACELESS_MESA:
+			// No native windows, so any ws will do.
+			share_loaded = loaded_ws != NULL;
+			hybris_ws = share_loaded ? loaded_ws : "null";
 			break;
 
 		case EGL_PLATFORM_ANDROID_KHR:
@@ -260,7 +272,8 @@ EGLDisplay __eglHybrisGetPlatformDisplayCommon(EGLenum platform,
 	}
 
 	struct _EGLDisplay *dpy = hybris_egl_display_get_mapping(real_display);
-	if (dpy && dpy->native_display != (EGLNativeDisplayType)display_id) {
+	if (dpy && !share_loaded &&
+	    dpy->native_display != (EGLNativeDisplayType)display_id) {
 		// The mapping belongs to a previous native display. Drop it so
 		// the new one gets fresh ws state, unless it is still in use.
 		if (!ws_releaseUnusedDisplays()) {
