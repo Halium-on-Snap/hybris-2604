@@ -16,6 +16,9 @@ for arch in ${ARCH_TRIPLETS[@]}; do
   GBM_BACKENDS_PATH=${GBM_BACKENDS_PATH:+$GBM_BACKENDS_PATH:}${SELF}/lib/${arch}/gbm
   LD_LIBRARY_PATH=${LD_LIBRARY_PATH:+$LD_LIBRARY_PATH:}${SELF}/lib/${arch}:${SELF}/lib/${arch}/dri:${SELF}/lib/${arch}/vdpau
   LIBVA_DRIVERS_PATH=${LIBVA_DRIVERS_PATH:+$LIBVA_DRIVERS_PATH:}${SELF}/lib/${arch}/dri
+  HYBRIS_LINKER_DIR=${SELF}/lib/${arch}/libhybris/linker
+  HYBRIS_EGLPLATFORM_DIR=${SELF}/lib/${arch}/libhybris
+  HYBRIS_VULKANPLATFORM_DIR=${SELF}/lib/${arch}/libhybris
 done
 __EGL_VENDOR_LIBRARY_DIRS=${__EGL_VENDOR_LIBRARY_DIRS:+$__EGL_VENDOR_LIBRARY_DIRS:}${SELF}/share/glvnd/egl_vendor.d
 __EGL_EXTERNAL_PLATFORM_CONFIG_DIRS=${__EGL_EXTERNAL_PLATFORM_CONFIG_DIRS:+$__EGL_EXTERNAL_PLATFORM_CONFIG_DIRS:}${SELF}/share/egl/egl_external_platform.d
@@ -77,5 +80,10 @@ export XLOCALEDIR
 # Make use of the https://gitlab.freedesktop.org/mesa/libdrm/-/merge_requests/273 patch
 # in libdrm to find the amdgpu.ids file in other places
 export AMDGPU_ASIC_ID_TABLE_PATHS=${AMDGPU_ASIC_ID_TABLE_PATHS:+$AMDGPU_ASIC_ID_TABLE_PATHS:}${SELF}/share/libdrm
+
+# libhybris environment variables
+export HYBRIS_LINKER_DIR
+export HYBRIS_EGLPLATFORM_DIR
+export HYBRIS_VULKANPLATFORM_DIR
 
 exec "$@"
