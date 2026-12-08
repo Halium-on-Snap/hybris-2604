@@ -1,7 +1,7 @@
-name: mesa-2604
-license: MIT
+name: hybris-2604
+license: Apache-2.0
 base: core26
-summary: Mesa libraries for core26 snaps
+summary: libhybris libraries for core26 snaps
 description: |
   A content snap containing the mesa libraries and drivers for `base: core26` snaps.
 
@@ -13,9 +13,9 @@ description: |
   documentation below:
 
   https://ubuntu.com/frame/docs/the-gpu-2604-snap-interface
-website: https://github.com/canonical/mesa-2604
-contact: https://github.com/canonical/mesa-2604/issues
-source-code: https://github.com/canonical/mesa-2604
+#website: https://github.com/canonical/mesa-2604
+#contact: https://github.com/canonical/mesa-2604/issues
+#source-code: https://github.com/canonical/mesa-2604
 
 compression: lzo
 adopt-info: dri
@@ -30,15 +30,6 @@ platforms:
   ppc64el:
   s390x:
   riscv64:
-
-package-repositories:
-  - type: apt
-    url: http://archive.ubuntu.com/ubuntu
-    suites: [noble]
-    components: [main]
-    architectures: [i386]
-    key-id: F6ECB3762474EDA9D21B7022871920D1991BC93C
-    key-server: keyserver.ubuntu.com
 
 parts:
   apis:
@@ -339,6 +330,70 @@ parts:
     prime:
       - usr/lib
 
+  tls-padding:
+    plugin: make
+    source: https://gitlab.com/ubports/development/core/hybris-support/tls-padding.git
+    source-branch: main
+    override-build: |
+      export PREFIX=$CRAFT_PART_INSTALL/usr
+      make
+      mkdir -p $PREFIX/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR
+      cp libtls-padding.so $PREFIX/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/
+
+  android-headers:
+    plugin: autotools
+    source: ./android-headers
+    override-build: |
+      export PREFIX=$CRAFT_PART_INSTALL/usr
+      make
+      make install
+
+  libhybris:
+    # This provides the essential APIs
+    #   o libGL.so.0
+    #   o libEGL.so.1
+    after: [ android-headers ]
+    plugin: autotools
+    source: ./libhybris
+    build-packages:
+      - build-essential
+      - pkg-config
+      - libwayland-dev
+      - libwayland-egl-backend-dev
+      - libglvnd-dev
+      - libxrandr-dev
+      - libvulkan-dev
+    build-environment:
+      - CFLAGS: -Wno-pointer-to-int-cast
+      - CXXFLAGS: -Wno-pointer-to-int-cast
+    override-build: |
+      ARCH=arm64
+      [ "$CRAFT_ARCH_BUILD_FOR" == "armhf" ] && ARCH=arm
+      HYBRISLDPATH="/system/lib64:/vendor/lib64:/odm/lib64"
+      [ "$CRAFT_ARCH_BUILD_FOR" == "armhf" ] && HYBRISLDPATH="/system/lib:/vendor/lib:/odm/lib"
+      cd $CRAFT_PART_SRC_WORK/hybris
+      export PKG_CONFIG_PATH=$CRAFT_STAGE/usr/lib/pkgconfig
+      ./autogen.sh
+      ./configure --prefix=/usr --enable-arch=$ARCH --enable-wayland --enable-glvnd \
+          --with-android-headers=$CRAFT_STAGE/usr/include/android \
+          --enable-mali-quirks --enable-experimental --enable-debug --enable-trace \
+          --with-default-hybris-ld-library-path=$HYBRISLDPATH --with-default-egl-platform=wayland \
+          --enable-vulkan-x11-stubs
+      CFLAGS=-Wno-pointer-to-int-cast CXXFLAGS=-Wno-pointer-to-int-cast make -j$(nproc --all)
+      DESTDIR=$CRAFT_PART_INSTALL make install
+    override-prime: |
+      craftctl default
+
+      # Move libhybris where it belongs
+      rm -f ${CRAFT_PRIME}/usr/lib/*.la
+      cp -a ${CRAFT_PRIME}/usr/lib/*.so* ${CRAFT_PRIME}/usr/lib/${CRAFT_ARCH_TRIPLET_BUILD_FOR}/ || true
+      rm -rf ${CRAFT_PRIME}/usr/lib/*.so*
+      cp -a ${CRAFT_PRIME}/usr/lib/libhybris ${CRAFT_PRIME}/usr/lib/${CRAFT_ARCH_TRIPLET_BUILD_FOR}/libhybris || true
+      rm -rf ${CRAFT_PRIME}/usr/lib/libhybris
+      rm -rf ${CRAFT_PRIME}/usr/lib/pkgconfig
+    # prime:
+    #   - usr/lib
+
   # Work around https://bugs.launchpad.net/snapcraft/+bug/2076115
   cleanup:
     after:
@@ -356,6 +411,9 @@ parts:
     - va-i386
     - x11-i386
     - wayland-i386
+    - tls-padding
+    - android-headers
+    - libhybris
     plugin: nil
     build-snaps:
     - core26
