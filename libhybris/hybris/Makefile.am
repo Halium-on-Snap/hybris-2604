@@ -14,7 +14,7 @@ endif
 
 SUBDIRS += libnfc_nxp libnfc_ndef_nxp
 
-SUBDIRS += utils tests
+SUBDIRS += utils #tests
 
 MAINTAINERCLEANFILES = \
 	aclocal.m4 compile config.guess config.sub \

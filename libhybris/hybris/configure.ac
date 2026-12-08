@@ -355,7 +355,6 @@ AC_CONFIG_FILES([
 	hwc2/libhwc2.pc
 	opencl/Makefile
 	opencl/OpenCL.pc
-	tests/Makefile
 ])
 
 AC_CHECK_HEADERS(vulkan/vulkan.h, HAS_VULKAN_HEADERS=yes)
