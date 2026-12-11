@@ -11,8 +11,9 @@ fi
 SELF="$( cd -- "$(dirname "$0")/.." ; pwd -P )/hybris-2604/usr"
 ARCH_TRIPLETS=( @ARCH_TRIPLETS@ )
 
+GLIBC_TUNABLES="glibc.rtld.optional_static_tls=8192"
+
 # gl4es defaults
-[ -z "$LIBGL_FB" ] && LIBGL_FB=3
 [ -z "$LIBGL_SILENTSTUB" ] && LIBGL_SILENTSTUB=1
 [ -z "$LIBGL_NOBANNER" ] && LIBGL_NOBANNER=1
 
