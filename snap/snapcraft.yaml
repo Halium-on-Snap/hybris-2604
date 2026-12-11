@@ -18,7 +18,7 @@ description: |
 #source-code: https://github.com/canonical/mesa-2604
 
 compression: lzo
-adopt-info: dri
+version: latest
 
 grade: stable
 confinement: strict
@@ -114,12 +114,6 @@ parts:
     override-stage: |
       sed -i 's@/usr/lib/[a-z0-9_-]\+/@@' ${CRAFT_PART_INSTALL}/usr/share/vulkan/*/*.json
       craftctl default
-      craftctl set version=$(
-        dpkg-parsechangelog \
-          --file ${CRAFT_PART_INSTALL}/usr/share/doc/libgl1-mesa-dri/changelog* \
-          --show-field Version \
-        | sed -rne 's/(^[0-9.]+).*/\1/p'
-      )-snap$( git -C $CRAFT_PROJECT_DIR rev-list --count HEAD )
 
   x11:
     # X11 support (not much cost to having this)
@@ -378,7 +372,7 @@ parts:
           --with-android-headers=$CRAFT_STAGE/usr/include/android \
           --enable-mali-quirks --enable-experimental --enable-debug --enable-trace \
           --with-default-hybris-ld-library-path=$HYBRISLDPATH --with-default-egl-platform=wayland \
-          --enable-vulkan-x11-stubs
+          --enable-vulkan-x11-stubs --enable-x11
       CFLAGS=-Wno-pointer-to-int-cast CXXFLAGS=-Wno-pointer-to-int-cast make -j$(nproc --all)
       DESTDIR=$CRAFT_PART_INSTALL make install
     override-prime: |
@@ -393,6 +387,19 @@ parts:
       rm -rf ${CRAFT_PRIME}/usr/lib/pkgconfig
     # prime:
     #   - usr/lib
+
+  gl4es:
+    # libGL.so.1 with libhybris
+    after:
+      - libhybris
+    plugin: cmake
+    source: gl4es
+    #source-branch: master
+    cmake-parameters:
+      - -DCMAKE_INSTALL_PREFIX=/
+      - -DHYBRIS=ON
+    build-packages:
+      - libx11-dev
 
   # Work around https://bugs.launchpad.net/snapcraft/+bug/2076115
   cleanup:
@@ -414,6 +421,7 @@ parts:
     - tls-padding
     - android-headers
     - libhybris
+    - gl4es
     plugin: nil
     build-snaps:
     - core26
@@ -473,8 +481,8 @@ parts:
     after: [file-list]
     plugin: nil
     override-prime: |
-      mkdir --parents ${CRAFT_PRIME}/{mesa-2604,kernel-gpu-2604}
-      mv ${CRAFT_PRIME}/usr ${CRAFT_PRIME}/mesa-2604/
+      mkdir --parents ${CRAFT_PRIME}/hybris-2604
+      mv ${CRAFT_PRIME}/usr ${CRAFT_PRIME}/hybris-2604/
 
   scripts:
     after: [file-list]
@@ -512,7 +520,7 @@ slots:
     source:
       read:
       - $SNAP/bin
-      - $SNAP/mesa-2604
+      - $SNAP/hybris-2604
       - $SNAP_DATA/kernel-gpu-2604
 
 environment:

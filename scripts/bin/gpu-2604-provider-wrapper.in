@@ -1,5 +1,5 @@
 #!/bin/bash
-set -euo pipefail
+set -eo pipefail
 
 COMPONENT_PATH="$( cd -- "$(dirname "$0")"/.. ; pwd -P )/kernel-gpu-2604"
 
@@ -8,8 +8,13 @@ if [ -f ${COMPONENT_PATH}/@COMPONENT_SENTINEL@ ]; then
   . ${COMPONENT_PATH}/@COMPONENT_MANGLER@
 fi
 
-SELF="$( cd -- "$(dirname "$0")/.." ; pwd -P )/mesa-2604/usr"
+SELF="$( cd -- "$(dirname "$0")/.." ; pwd -P )/hybris-2604/usr"
 ARCH_TRIPLETS=( @ARCH_TRIPLETS@ )
+
+# gl4es defaults
+[ -z "$LIBGL_FB" ] && LIBGL_FB=3
+[ -z "$LIBGL_SILENTSTUB" ] && LIBGL_SILENTSTUB=1
+[ -z "$LIBGL_NOBANNER" ] && LIBGL_NOBANNER=1
 
 # VDPAU_DRIVER_PATH only supports a single path, rely on LD_LIBRARY_PATH instead
 for arch in ${ARCH_TRIPLETS[@]}; do
@@ -35,6 +40,8 @@ fi
 if [ -d "/var/lib/snapd/lib/gl32" ] && [[ ! ${LD_LIBRARY_PATH} =~ (^|:)/var/lib/snapd/lib/gl32(:|$) ]]; then
   LD_LIBRARY_PATH=${LD_LIBRARY_PATH}:/var/lib/snapd/lib/gl32
 fi
+
+LD_LIBRARY_PATH=$SELF/lib/gl4es:$LD_LIBRARY_PATH
 
 if [ -d "/var/lib/snapd/lib/glvnd/egl_vendor.d" ]; then
   # This needs to be prepended, as glvnd goes depth-first on these
@@ -85,5 +92,9 @@ export AMDGPU_ASIC_ID_TABLE_PATHS=${AMDGPU_ASIC_ID_TABLE_PATHS:+$AMDGPU_ASIC_ID_
 export HYBRIS_LINKER_DIR
 export HYBRIS_EGLPLATFORM_DIR
 export HYBRIS_VULKANPLATFORM_DIR
+export GLIBC_TUNABLES
+export LIBGL_FB
+export LIBGL_SILENTSTUB
+export LIBGL_NOBANNER
 
 exec "$@"
