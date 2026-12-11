@@ -1,1 +1,5 @@
 .vscode
+*.snap
+parts/
+stage/
+prime/
