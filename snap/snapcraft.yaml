@@ -5,8 +5,7 @@ summary: libhybris libraries for core26 snaps
 description: |
   A content snap containing the mesa libraries and drivers for `base: core26` snaps.
 
-  It supports a broad range of hardware through the Mesa stack as well as Nvidia
-  drivers installed from your distribution through the native SnapD support.
+  It supports GNU/Linux systems using Halium to drive the system on Android hardware.
 
   To make use of this snap in your application, allowing for GPU acceleration on
   a broader set of hardware without including the drivers in your snap, refer to the
@@ -24,12 +23,8 @@ grade: stable
 confinement: strict
 
 platforms:
-  amd64:
   arm64:
   armhf:
-  ppc64el:
-  s390x:
-  riscv64:
 
 parts:
   apis:
