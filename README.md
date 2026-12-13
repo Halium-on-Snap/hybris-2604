@@ -1,6 +1,6 @@
-# Mesa libraries for `base: core26` snaps
+# libhybris libraries for `base: core26` snaps
 
-A content snap providing the Mesa userspace libraries and drivers for core26-based snaps.
+A content snap providing the libhybris userspace libraries and drivers for core26-based snaps.
 
 This supplies the gpu-2604 content interface:
 
