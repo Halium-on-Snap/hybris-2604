@@ -11,6 +11,8 @@ fi
 SELF="$( cd -- "$(dirname "$0")/.." ; pwd -P )/hybris-2604/usr"
 ARCH_TRIPLETS=( @ARCH_TRIPLETS@ )
 
+# Allocate enough static TLS space for bionic and
+# glibc to work together.
 GLIBC_TUNABLES="glibc.rtld.optional_static_tls=8192"
 
 # gl4es defaults
@@ -42,7 +44,13 @@ if [ -d "/var/lib/snapd/lib/gl32" ] && [[ ! ${LD_LIBRARY_PATH} =~ (^|:)/var/lib/
   LD_LIBRARY_PATH=${LD_LIBRARY_PATH}:/var/lib/snapd/lib/gl32
 fi
 
-LD_LIBRARY_PATH=$SELF/lib/gl4es:$LD_LIBRARY_PATH
+if [ -d /android ]; then
+    # Only use gl4es on Android devices, not mainline
+    LD_LIBRARY_PATH=$SELF/lib/gl4es:$LD_LIBRARY_PATH
+
+    # Make libhybris use libraries inside the vendor namespace
+    HYBRIS_USE_VENDOR_NAMESPACE=true
+fi
 
 if [ -d "/var/lib/snapd/lib/glvnd/egl_vendor.d" ]; then
   # This needs to be prepended, as glvnd goes depth-first on these
@@ -93,6 +101,7 @@ export AMDGPU_ASIC_ID_TABLE_PATHS=${AMDGPU_ASIC_ID_TABLE_PATHS:+$AMDGPU_ASIC_ID_
 export HYBRIS_LINKER_DIR
 export HYBRIS_EGLPLATFORM_DIR
 export HYBRIS_VULKANPLATFORM_DIR
+export HYBRIS_USE_VENDOR_NAMESPACE
 export GLIBC_TUNABLES
 export LIBGL_FB
 export LIBGL_SILENTSTUB
